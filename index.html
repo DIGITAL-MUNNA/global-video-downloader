@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🔥 Downloader Pro</title>
+
+<style>
+body {
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:white;
+  text-align:center;
+}
+
+/* container */
+.container {
+  margin-top:60px;
+}
+
+/* glass card */
+.card {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(15px);
+  padding:25px;
+  border-radius:20px;
+  width:350px;
+  margin:auto;
+  box-shadow:0 0 25px rgba(0,0,0,0.5);
+}
+
+/* input */
+input, select {
+  width:100%;
+  padding:10px;
+  margin:6px 0;
+  border-radius:10px;
+  border:none;
+}
+
+/* button */
+button {
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:#00ffcc;
+  color:black;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover {
+  transform:scale(1.05);
+  background:#00ffaa;
+}
+
+/* progress bar */
+.progress {
+  width:100%;
+  background:#333;
+  border-radius:10px;
+  margin-top:10px;
+  overflow:hidden;
+}
+
+.progress-bar {
+  height:10px;
+  width:0%;
+  background:#00ffcc;
+  transition:0.4s;
+}
+
+/* thumbnail */
+img {
+  width:100%;
+  border-radius:10px;
+  margin-top:10px;
+}
+
+/* ads */
+.ads {
+  margin-top:15px;
+  height:70px;
+  background:#222;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:10px;
+  color:#aaa;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🔥 Downloader Pro</h1>
+
+  <div class="card">
+
+    <input id="url" placeholder="Paste video link">
+
+    <select id="mode">
+      <option value="video">Video</option>
+      <option value="audio">MP3</option>
+    </select>
+
+    <select id="format">
+      <option value="mp4">MP4</option>
+      <option value="webm">WEBM</option>
+    </select>
+
+    <select id="quality">
+      <option value="360p">360p</option>
+      <option value="720p">720p</option>
+      <option value="1080p">1080p</option>
+    </select>
+
+    <select id="audio_quality">
+      <option value="128">128 kbps</option>
+      <option value="192">192 kbps</option>
+      <option value="320">320 kbps</option>
+    </select>
+
+    <button onclick="startDownload()">Download</button>
+
+    <!-- TITLE -->
+    <h3 id="title"></h3>
+
+    <!-- THUMBNAIL -->
+    <img id="thumb" style="display:none;">
+
+    <!-- PROGRESS -->
+    <div class="progress">
+      <div class="progress-bar" id="bar"></div>
+    </div>
+    <p id="percent"></p>
+
+    <!-- DOWNLOAD LINK -->
+    <a id="downloadLink" target="_blank"></a>
+
+    <!-- ADS -->
+    <div class="ads">💰 Ads Space</div>
+
+  </div>
+
+</div>
+
+<script>
+
+async function startDownload() {
+
+  const url = document.getElementById("url").value;
+
+  if(!url){
+    alert("Link daal bhai 😅");
+    return;
+  }
+
+  document.getElementById("percent").innerText = "Processing...";
+  document.getElementById("bar").style.width = "10%";
+
+  const res = await fetch("http://127.0.0.1:8000/download", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      url: url,
+      mode: document.getElementById("mode").value,
+      format: document.getElementById("format").value,
+      quality: document.getElementById("quality").value,
+      audio_quality: document.getElementById("audio_quality").value
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.error){
+    document.getElementById("percent").innerText = data.error;
+    return;
+  }
+
+  // TITLE
+  document.getElementById("title").innerText = data.filename;
+
+  // THUMBNAIL (YouTube only basic)
+  if(url.includes("youtube")){
+    let id = url.split("v=")[1];
+    if(id){
+      document.getElementById("thumb").src =
+        "https://img.youtube.com/vi/" + id + "/hqdefault.jpg";
+      document.getElementById("thumb").style.display = "block";
+    }
+  }
+
+  // FAKE PROGRESS (simple)
+  let progress = 10;
+  let interval = setInterval(()=>{
+    progress += 10;
+    document.getElementById("bar").style.width = progress + "%";
+    document.getElementById("percent").innerText = progress + "%";
+
+    if(progress >= 90){
+      clearInterval(interval);
+    }
+  }, 500);
+
+  let link = "http://127.0.0.1:8000" + data.download_url;
+
+  document.getElementById("downloadLink").href = link;
+  document.getElementById("downloadLink").innerText = "⬇ Download Now";
+
+  setTimeout(()=>{
+    document.getElementById("bar").style.width = "100%";
+    document.getElementById("percent").innerText = "Ready!";
+  }, 3000);
+}
+
+</script>
+
+</body>
+</html>
